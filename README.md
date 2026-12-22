@@ -6,7 +6,9 @@ Many story creators get stuck while designing NPCs, plot twists, scenes and moti
 
 all of the above is written by ai 
 hhhhhhhhhhhhhhh
+
 wdf should I add in hereaaaaaaaaaaaaaaaaa
+
 so what I want to do is only a gacha sim now, idk what will it become
 
 hhhhhh
