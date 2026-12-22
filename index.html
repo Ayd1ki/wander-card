@@ -15,11 +15,12 @@
     --r: #7fa8d6;
     --sr: #b58fe0;
     --ssr: #e8b85c;
+    --bg-glow: #1b1d33;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     min-height: 100vh;
-    background: radial-gradient(ellipse at top, #1b1d33 0%, var(--bg) 60%);
+    background: radial-gradient(ellipse at top, var(--bg-glow) 0%, var(--bg) 60%);
     color: var(--text);
     font-family: -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
     display: flex;
@@ -165,8 +166,8 @@
     transition: all .2s;
   }
   .btn-draw {
-    background: linear-gradient(135deg, #8b7fd6, #6c5fb8);
-    color: #fff; box-shadow: 0 8px 20px rgba(139,127,214,.3);
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff; box-shadow: 0 8px 20px rgba(0,0,0,.25);
   }
   .btn-draw:hover { transform: translateY(-2px); }
   .btn-draw:disabled { opacity: .55; cursor: not-allowed; transform: none; }
@@ -295,13 +296,14 @@
   .modal-mask {
     position: fixed; inset: 0; background: rgba(8,9,16,.65);
     display: none; align-items: center; justify-content: center;
-    z-index: 100; padding: 20px;
+    z-index: 100; padding: 20px; overflow-y: auto;
   }
   .modal-mask.open { display: flex; }
   .modal {
     width: 100%; max-width: 320px; background: var(--panel);
     border: 1px solid var(--border); border-radius: 18px; padding: 20px;
     display: flex; flex-direction: column; gap: 14px;
+    max-height: calc(100vh - 40px); overflow-y: auto;
   }
   .modal-title { font-size: 15px; font-weight: 600; text-align: center; }
   .modal-preview {
@@ -314,6 +316,35 @@
   .modal-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
   .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
   .modal-actions .btn-draw { padding: 10px 22px; font-size: 14px; }
+  .boot-desc { font-size: 13px; color: var(--dim); line-height: 1.7; text-align: center; }
+  .pool-bar .btn-ghost { padding: 9px 14px; font-size: 13px; }
+
+  /* ===== 稀有度颜色设置 ===== */
+  .seg { display: flex; gap: 6px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 4px; }
+  .seg button { background: transparent; border: none; color: var(--dim); padding: 7px 14px; border-radius: 8px; font-size: 13px; }
+  .seg button.active { background: var(--accent, #8b7fd6); color: #fff; }
+  .rarity-rows { display: flex; flex-direction: column; gap: 16px; }
+  .rarity-row { display: flex; flex-direction: column; gap: 8px; }
+  .rarity-row-head { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+  .rarity-preview { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--border); }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+  .swatch { width: 26px; height: 26px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; padding: 0; }
+  .swatch.active { border-color: var(--text); }
+  .color-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .hex-input { width: 100px; }
+  .picker-btn { width: 40px; height: 34px; border-radius: 10px; border: 1px solid var(--border); cursor: pointer; padding: 0; }
+  .picker-btn:disabled { cursor: not-allowed; opacity: .45; }
+  .picker-panel { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+  .picker-panel[hidden] { display: none; }
+  .pick-field { position: relative; height: 120px; border-radius: 12px; border: 1px solid var(--border); overflow: hidden; cursor: crosshair; }
+  .pick-field-marker { position: absolute; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.45); transform: translate(-50%, -50%); pointer-events: none; }
+  .pick-hue { position: relative; height: 18px; border-radius: 9px; border: 1px solid var(--border); cursor: pointer; background: linear-gradient(to right, hsl(0,100%,50%), hsl(60,100%,50%), hsl(120,100%,50%), hsl(180,100%,50%), hsl(240,100%,50%), hsl(300,100%,50%), hsl(360,100%,50%)); }
+  .pick-hue-marker { position: absolute; top: 0; bottom: 0; width: 4px; background: #fff; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.45); transform: translateX(-50%); pointer-events: none; }
+  .slider-line { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dim); }
+  .slider-line span { width: 18px; }
+  .slider-line input[type="range"] { flex: 1; accent-color: var(--accent, #8b7fd6); }
+  .rarity-row.disabled .swatch, .rarity-row.disabled input, .rarity-row.disabled .picker-btn { opacity: .45; cursor: not-allowed; }
+  .hint-line { font-size: 12px; color: var(--dim); line-height: 1.6; }
 </style>
 </head>
 <body>
@@ -333,8 +364,12 @@
   <section class="draw-area">
     <div class="pool-bar">
       <select id="poolSelect"></select>
+      <select id="themeSelect" title="Theme / 主题"></select>
+      <button class="btn-ghost" id="colorBtn"></button>
       <button class="btn-ghost" id="addPoolBtn"></button>
       <button class="btn-ghost" id="delPoolBtn"></button>
+      <button class="btn-ghost" id="exportBtn"></button>
+      <button class="btn-ghost" id="importBtn"></button>
     </div>
 
     <div class="stage">
@@ -381,14 +416,106 @@
     </div>
   </div>
 
+  <!-- 稀有度颜色设置弹窗 -->
+  <div class="modal-mask" id="rarityMask">
+    <div class="modal" style="max-width: 360px;">
+      <div class="modal-title" id="rarityTitle"></div>
+      <div class="seg" id="rarityModeSeg">
+        <button id="rarityModeAuto"></button>
+        <button id="rarityModeCustom"></button>
+      </div>
+      <div class="rarity-rows" id="rarityRows"></div>
+      <p class="hint-line" id="rarityHint"></p>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="rarityReset"></button>
+        <button class="btn-draw" id="rarityClose"></button>
+      </div>
+    </div>
+  </div>
+
   <input type="file" id="itemFile" accept="image/*" hidden>
+  <input type="file" id="jsonFile" accept="application/json,.json" hidden>
+
+  <!-- 启动时缓存选择弹窗（双语） -->
+  <div class="modal-mask" id="bootMask">
+    <div class="modal">
+      <div class="modal-title">清除本地缓存？ / Clear local cache?</div>
+      <p class="boot-desc">选择「清除」将删除当前保存的池子、物品与抽卡记录；选择「保留」则继续使用已有数据。<br>Choose “Clear” to delete saved pools, items and history; choose “Keep” to continue with existing data.</p>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="bootKeep">保留 / Keep</button>
+        <button class="btn-draw" id="bootClear">清除 / Clear</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script>
-  const COLORS = ['r', 'sr', 'ssr'];
   const STORAGE_KEY = 'gacha_sim_v2';
   const DRAW_COOLDOWN = 100; // 每 0.1 秒最多抽一次
   const THUMB_SIZE = 160;    // 配图缩略图最长边
+
+  // 档位颜色：自动分配按档位顺序循环色板；手动可选预设色板 / 取色器 / Hex
+  const AUTO_RAMP = [
+    '#5b8def', '#a06fe0', '#e8a23c', '#5fb88a',
+    '#e08a8a', '#3fa7c9', '#d67f9f', '#8f96a3'
+  ];
+  const PRESET_COLORS = [
+    '#5b8def', '#7fa8d6', '#3fa7c9', '#5fb88a', '#6fb89a', '#e8c05c',
+    '#e8a23c', '#e08a8a', '#d67f9f', '#b58fe0', '#a06fe0', '#c2c2c9'
+  ];
+  const defaultColorMode = () => 'auto';
+
+  // ===== 主题预设 =====
+  const THEMES = {
+    midnight: {
+      nameZh: '午夜', nameEn: 'Midnight',
+      vars: {
+        '--bg': '#0e0f1a', '--panel': '#1a1c2e', '--panel-2': '#22243c', '--border': '#2e3148',
+        '--text': '#eceef6', '--dim': '#8f92ad', '--accent': '#8b7fd6', '--accent-2': '#6c5fb8',
+        '--r': '#7fa8d6', '--sr': '#b58fe0', '--ssr': '#e8b85c', '--bg-glow': '#1b1d33'
+      }
+    },
+    light: {
+      nameZh: '浅色', nameEn: 'Light',
+      vars: {
+        '--bg': '#f2f3f8', '--panel': '#ffffff', '--panel-2': '#eceef5', '--border': '#d8dbe8',
+        '--text': '#1c1e2e', '--dim': '#6b6f88', '--accent': '#7a6cc9', '--accent-2': '#5a4ea8',
+        '--r': '#4a86c5', '--sr': '#9a6fd0', '--ssr': '#c9962f', '--bg-glow': '#e8eaf2'
+      }
+    },
+    ocean: {
+      nameZh: '海洋', nameEn: 'Ocean',
+      vars: {
+        '--bg': '#0b1620', '--panel': '#132430', '--panel-2': '#1b3242', '--border': '#2a4558',
+        '--text': '#e8f1f5', '--dim': '#7fa0b0', '--accent': '#3fa7c9', '--accent-2': '#2f86a6',
+        '--r': '#5bb8d6', '--sr': '#4f86c9', '--ssr': '#e8b85c', '--bg-glow': '#142838'
+      }
+    },
+    forest: {
+      nameZh: '森林', nameEn: 'Forest',
+      vars: {
+        '--bg': '#0e1512', '--panel': '#18231e', '--panel-2': '#22322a', '--border': '#33483c',
+        '--text': '#ecf3ee', '--dim': '#8fa89a', '--accent': '#5fb88a', '--accent-2': '#469a70',
+        '--r': '#6fb89a', '--sr': '#4f96c9', '--ssr': '#e8c05c', '--bg-glow': '#16231d'
+      }
+    },
+    rose: {
+      nameZh: '玫瑰', nameEn: 'Rose',
+      vars: {
+        '--bg': '#1a1218', '--panel': '#281a24', '--panel-2': '#35232f', '--border': '#4a3040',
+        '--text': '#f6ecef', '--dim': '#b08f9c', '--accent': '#d67fa8', '--accent-2': '#b85f8a',
+        '--r': '#d67f9f', '--sr': '#b58fe0', '--ssr': '#e8b85c', '--bg-glow': '#2a1a26'
+      }
+    },
+    mono: {
+      nameZh: '极简', nameEn: 'Mono',
+      vars: {
+        '--bg': '#141416', '--panel': '#1e1e22', '--panel-2': '#2a2a2f', '--border': '#3c3c44',
+        '--text': '#f0f0f2', '--dim': '#96969e', '--accent': '#9a9aa2', '--accent-2': '#787880',
+        '--r': '#8f96a3', '--sr': '#a9a9b2', '--ssr': '#c2c2c9', '--bg-glow': '#202024'
+      }
+    }
+  };
 
   // ===== 多语言 =====
   const I18N = {
@@ -402,6 +529,9 @@
       delTierConfirm: name => `删除档位「${name}」？`,
       delItemConfirm: name => `删除物品「${name}」？`,
       clearHistoryConfirm: '确定要清空全部抽卡记录吗？',
+      exportJSON: '导出 JSON', importJSON: '导入 JSON',
+      importConfirm: '导入将覆盖当前所有池子与记录，确定继续？',
+      importError: '导入失败：文件格式不正确。',
       draw: '抽一次', clear: '清空记录', historyTitle: '抽卡记录',
       empty: '还没有记录。', placeholder: '点击下方按钮开始抽卡',
       keepPool: '至少保留一个池子', keepTier: '至少保留一个档位',
@@ -410,6 +540,12 @@
       addItem: '添加物品', editItem: '编辑物品', newItem: '新物品',
       pickImage: '选择配图', removeImage: '移除配图', save: '保存', cancel: '取消',
       textPh: '图标 / 文字',
+      rarityBtn: '稀有度颜色', rarityTitle: '稀有度颜色',
+      modeAuto: '自动分配', modeCustom: '自定义',
+      rarityReset: '恢复默认', rarityClose: '关闭',
+      autoHint: '按档位顺序自动分配配色，新增档位会自动排色。',
+      customHint: '从色板点选、用取色器或输入 Hex 码自定义颜色。',
+      hexPh: '#rrggbb',
       defaultTierNames: ['档位一', '档位二', '档位三'],
       locale: 'zh-CN'
     },
@@ -423,6 +559,9 @@
       delTierConfirm: name => `Delete tier "${name}"?`,
       delItemConfirm: name => `Delete item "${name}"?`,
       clearHistoryConfirm: 'Clear all history records?',
+      exportJSON: 'Export JSON', importJSON: 'Import JSON',
+      importConfirm: 'Import will replace all current pools and history. Continue?',
+      importError: 'Import failed: invalid file format.',
       draw: 'Draw', clear: 'Clear history', historyTitle: 'History',
       empty: 'No records yet.', placeholder: 'Press the button to draw',
       keepPool: 'Keep at least one pool', keepTier: 'Keep at least one tier',
@@ -431,22 +570,30 @@
       addItem: 'Add item', editItem: 'Edit item', newItem: 'New item',
       pickImage: 'Pick image', removeImage: 'Remove image', save: 'Save', cancel: 'Cancel',
       textPh: 'Icon / text',
+      rarityBtn: 'Rarity colors', rarityTitle: 'Rarity colors',
+      modeAuto: 'Auto', modeCustom: 'Custom',
+      rarityReset: 'Reset', rarityClose: 'Close',
+      autoHint: 'Colors are assigned automatically by tier order; new tiers get a color automatically.',
+      customHint: 'Pick from the swatches, use the color picker, or type a hex code.',
+      hexPh: '#rrggbb',
       defaultTierNames: ['Tier 1', 'Tier 2', 'Tier 3'],
       locale: 'en-US'
     }
   };
 
   const defaultState = () => ({
-    lang: 'zh',
+    lang: 'en',
+    theme: 'midnight',
+    colorMode: 'auto',
     historyCollapsed: false,
     pools: [
       {
         id: 'pool_' + Date.now(),
-        name: '默认池',
+        name: 'Default pool',
         tiers: [
-          { label: '垃圾',   weight: 60, items: [{ text: '🪨', image: '' }, { text: '🍂', image: '' }, { text: '🥾', image: '' }, { text: '🧃', image: '' }, { text: '🪴', image: '' }] },
-          { label: '还行',   weight: 30, items: [{ text: '💧', image: '' }, { text: '🔥', image: '' }, { text: '❄️', image: '' }, { text: '⚡', image: '' }] },
-          { label: '优秀的', weight: 10, items: [{ text: '✨', image: '' }, { text: '🌌', image: '' }] }
+          { label: 'Common',    weight: 60, color: '', items: [{ text: '🪨', image: '' }, { text: '🍂', image: '' }, { text: '🥾', image: '' }, { text: '🧃', image: '' }, { text: '🪴', image: '' }] },
+          { label: 'Uncommon',  weight: 30, color: '', items: [{ text: '💧', image: '' }, { text: '🔥', image: '' }, { text: '❄️', image: '' }, { text: '⚡', image: '' }] },
+          { label: 'Rare',      weight: 10, color: '', items: [{ text: '✨', image: '' }, { text: '🌌', image: '' }] }
         ]
       }
     ],
@@ -454,9 +601,10 @@
     history: []
   });
 
+  const hadSavedCache = !!localStorage.getItem(STORAGE_KEY);
   let state = load();
   if (!state.currentPoolId) state.currentPoolId = state.pools[0].id;
-  if (!state.lang) state.lang = 'zh';
+  if (!state.lang) state.lang = 'en';
 
   function t(key) {
     const dict = I18N[state.lang] || I18N.zh;
@@ -466,7 +614,10 @@
 
   // 兼容旧数据：字符串物品 → { text, image }；旧历史条目同样转换
   function normalizeState(s) {
+    s.theme = s.theme && THEMES[s.theme] ? s.theme : 'midnight';
+    s.colorMode = s.colorMode === 'custom' ? 'custom' : 'auto';
     (s.pools || []).forEach(p => (p.tiers || []).forEach(tier => {
+      tier.color = /^#[0-9a-f]{6}$/i.test(tier.color || '') ? tier.color : '';
       tier.items = (tier.items || []).map(it => {
         if (typeof it === 'string') return { text: it, image: '' };
         return { text: String(it.text ?? ''), image: it.image || '' };
@@ -510,6 +661,8 @@
     document.getElementById('subtitle').textContent = t('subtitle');
     document.getElementById('addPoolBtn').textContent = t('addPool');
     document.getElementById('delPoolBtn').textContent = t('delPool');
+    document.getElementById('exportBtn').textContent = t('exportJSON');
+    document.getElementById('importBtn').textContent = t('importJSON');
     document.getElementById('editorTitle').textContent = t('editorTitle');
     document.getElementById('addTierBtn').textContent = t('addTier');
     document.getElementById('drawBtn').textContent = t('draw');
@@ -521,9 +674,16 @@
     document.getElementById('pickImgLabel').textContent = t('pickImage');
     document.getElementById('modalDelImg').textContent = t('removeImage');
     document.getElementById('modalText').placeholder = t('textPh');
+    document.getElementById('colorBtn').textContent = t('rarityBtn');
+    document.getElementById('rarityTitle').textContent = t('rarityTitle');
+    document.getElementById('rarityModeAuto').textContent = t('modeAuto');
+    document.getElementById('rarityModeCustom').textContent = t('modeCustom');
+    document.getElementById('rarityReset').textContent = t('rarityReset');
+    document.getElementById('rarityClose').textContent = t('rarityClose');
     document.getElementById('langZh').classList.toggle('active', state.lang === 'zh');
     document.getElementById('langEn').classList.toggle('active', state.lang === 'en');
     document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+    renderThemeSelect();
   }
 
   function setLang(lang) {
@@ -533,6 +693,7 @@
     renderEditor();
     renderHistory();
     if (editDraft) renderModal();
+    if (document.getElementById('rarityMask').classList.contains('open')) renderRarityModal();
   }
 
   // ===== 渲染：池子选择 =====
@@ -545,6 +706,122 @@
       sel.appendChild(o);
     });
     sel.value = state.currentPoolId;
+  }
+
+  // ===== 主题 =====
+  function applyTheme() {
+    const theme = THEMES[state.theme] || THEMES.midnight;
+    Object.entries(theme.vars).forEach(([k, v]) => {
+      document.documentElement.style.setProperty(k, v);
+    });
+  }
+
+  function renderThemeSelect() {
+    const sel = document.getElementById('themeSelect');
+    sel.innerHTML = '';
+    Object.entries(THEMES).forEach(([id, th]) => {
+      const o = document.createElement('option');
+      o.value = id;
+      o.textContent = state.lang === 'zh' ? th.nameZh : th.nameEn;
+      sel.appendChild(o);
+    });
+    sel.value = state.theme;
+  }
+
+  // ===== 档位颜色（按档位独立配色） =====
+  function resolveTierColor(tier, idx) {
+    if (state.colorMode === 'custom' && tier.color) return tier.color;
+    return AUTO_RAMP[idx % AUTO_RAMP.length];
+  }
+
+  // 只认完整 6 位 hex，避免把未输完的 #a06 误当 3 位简写展开
+  function normalizeHexLive(v) {
+    if (v == null) return null;
+    v = String(v).trim().toLowerCase();
+    return /^#([0-9a-f]{6})$/.test(v) ? v : null;
+  }
+  function normalizeHexCommit(v) { return normalizeHexLive(v); }
+
+  function hexToHsl(hex) {
+    const m = (hex || '').match(/^#([0-9a-f]{6})$/);
+    if (!m) return { h: 220, s: 0.6, l: 0.6 };
+    const r = parseInt(m[1].slice(0, 2), 16) / 255;
+    const g = parseInt(m[1].slice(2, 4), 16) / 255;
+    const b = parseInt(m[1].slice(4, 6), 16) / 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let hh = 0, s = 0, l = (max + min) / 2;
+    const d = max - min;
+    if (d) {
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) hh = (g - b) / d + (g < b ? 6 : 0);
+      else if (max === g) hh = (b - r) / d + 2;
+      else hh = (r - g) / d + 4;
+      hh *= 60;
+    }
+    return { h: hh, s, l };
+  }
+
+  function hslToHex(h, s, l) {
+    h = Math.min(359, Math.max(0, h));
+    s = Math.min(100, Math.max(0, s)) / 100;
+    l = Math.min(100, Math.max(20, l)) / 100;
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const x = c * (1 - Math.abs((h / 60) % 2 - 1));
+    const m = l - c / 2;
+    let r = 0, g = 0, b = 0;
+    if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; }
+    else if (h < 180) { g = c; b = x; } else if (h < 240) { g = x; b = c; }
+    else if (h < 300) { r = x; b = c; } else { r = c; b = x; }
+    const to = v => Math.round((v + m) * 255).toString(16).padStart(2, '0');
+    return '#' + to(r) + to(g) + to(b);
+  }
+
+  function renderRarityModal() {
+    const mode = state.colorMode;
+    const pool = getPool();
+    document.getElementById('rarityModeAuto').classList.toggle('active', mode === 'auto');
+    document.getElementById('rarityModeCustom').classList.toggle('active', mode === 'custom');
+    document.getElementById('rarityHint').textContent = mode === 'auto' ? t('autoHint') : t('customHint');
+
+    const rows = document.getElementById('rarityRows');
+    rows.innerHTML = '';
+    if (!pool.tiers.length) {
+      rows.innerHTML = `<div class="empty">${escapeHtml(t('empty'))}</div>`;
+      return;
+    }
+    pool.tiers.forEach((tier, idx) => {
+      const color = resolveTierColor(tier, idx);
+      const hsl = hexToHsl(color);
+      const row = document.createElement('div');
+      row.className = 'rarity-row' + (mode === 'auto' ? ' disabled' : '');
+      row.dataset.idx = idx;
+      const swatchHtml = PRESET_COLORS.map(c =>
+        `<button class="swatch ${c === color ? 'active' : ''}" data-idx="${idx}" data-hex="${c}" style="background:${c}" title="${c}"></button>`
+      ).join('');
+      row.innerHTML = `
+        <div class="rarity-row-head">
+          <span class="rarity-preview" style="background:${color}"></span>
+          <span>${escapeHtml(tier.label || t('tierLabelPh'))}</span>
+        </div>
+        <div class="swatches">${swatchHtml}</div>
+        <div class="color-controls">
+          <button class="picker-btn" data-idx="${idx}" style="background:${color}" title="Pick color" ${mode === 'auto' ? 'disabled' : ''}></button>
+          <input class="hex-input" data-idx="${idx}" value="${color}" placeholder="${escapeHtml(t('hexPh'))}" ${mode === 'auto' ? 'disabled' : ''}>
+        </div>
+        <div class="picker-panel" hidden>
+          <div class="pick-field" data-idx="${idx}">
+            <div class="pick-field-marker"></div>
+          </div>
+          <div class="pick-hue" data-idx="${idx}">
+            <div class="pick-hue-marker"></div>
+          </div>
+          <label class="slider-line"><span>H</span><input type="range" class="p-h" min="0" max="359" value="${Math.round(hsl.h)}" data-idx="${idx}"></label>
+          <label class="slider-line"><span>S</span><input type="range" class="p-s" min="0" max="100" value="${Math.round(hsl.s * 100)}" data-idx="${idx}"></label>
+          <label class="slider-line"><span>L</span><input type="range" class="p-l" min="20" max="80" value="${Math.round(hsl.l * 100)}" data-idx="${idx}"></label>
+        </div>`;
+      rows.appendChild(row);
+      syncTierRow(row, idx, color, hsl);
+    });
   }
 
   // ===== 渲染：编辑器（物品卡片网格） =====
@@ -600,24 +877,45 @@
   // ===== 物品编辑弹窗（草稿隔离，避免失焦/选图竞态） =====
   let editDraft = null; // { tier, item, text, image }
 
+  // 弹窗打开时锁定背景滚动，关闭后恢复
+  const MODAL_IDS = ['modalMask', 'rarityMask', 'bootMask'];
+  function refreshBodyLock() {
+    const anyOpen = MODAL_IDS.some(id =>
+      document.getElementById(id).classList.contains('open')
+    );
+    document.body.style.overflow = anyOpen ? 'hidden' : '';
+  }
+  // 同时只允许打开一个弹窗：打开新的之前关掉其余
+  function closeAllModals(except) {
+    MODAL_IDS.forEach(id => {
+      if (id !== except) document.getElementById(id).classList.remove('open');
+    });
+    refreshBodyLock();
+  }
+  function openModal(id) {
+    MODAL_IDS.forEach(m => document.getElementById(m).classList.toggle('open', m === id));
+    refreshBodyLock();
+  }
+
   function openEditModal(tier, item) {
     const it = getPool().tiers[tier].items[item];
     editDraft = { tier, item, text: it.text, image: it.image };
     renderModal();
-    document.getElementById('modalMask').classList.add('open');
+    openModal('modalMask');
     setTimeout(() => document.getElementById('modalText').focus(), 50);
   }
 
   function openAddModal(tier) {
     editDraft = { tier, item: null, text: '', image: '' };
     renderModal();
-    document.getElementById('modalMask').classList.add('open');
+    openModal('modalMask');
     setTimeout(() => document.getElementById('modalText').focus(), 50);
   }
 
   function closeModal() {
     editDraft = null;
     document.getElementById('modalMask').classList.remove('open');
+    refreshBodyLock();
   }
 
   function renderModal() {
@@ -689,7 +987,7 @@
     const item = items[Math.floor(Math.random() * items.length)];
 
     const idx = tiers.indexOf(tier);
-    const color = COLORS[idx % COLORS.length];
+    const color = resolveTierColor(tier, idx);
     renderCard(tier, item, color);
     spawnBurst(document.getElementById('card'), color);
     addHistory(pool.name, tier.label, item);
@@ -697,7 +995,8 @@
 
   function renderCard(tier, item, color) {
     const card = document.getElementById('card');
-    card.className = 'card ' + color + ' reveal';
+    card.className = 'card reveal';
+    card.style.borderColor = color;
     // 有配图就显示图片；无配图保持默认背景色 + 文字/emoji
     let media;
     if (item.image) {
@@ -706,12 +1005,11 @@
     } else {
       media = `<div class="avatar">${escapeHtml(item.text)}</div>`;
     }
-    card.innerHTML = `${media}<div class="rarity">${escapeHtml(tier.label)}</div>`;
+    card.innerHTML = `${media}<div class="rarity" style="color:${color};background:${color}26">${escapeHtml(tier.label)}</div>`;
   }
 
   // ===== 抽卡粒子迸发特效 =====
   function spawnBurst(card, color) {
-    const palette = { r: '#7fa8d6', sr: '#b58fe0', ssr: '#e8b85c' };
     const burst = document.createElement('div');
     burst.className = 'burst';
     const count = 12;
@@ -721,7 +1019,7 @@
       const dist = 70 + Math.random() * 40;
       p.style.setProperty('--angle', angle + 'deg');
       p.style.setProperty('--dist', dist + 'px');
-      p.style.background = palette[color] || '#8b7fd6';
+      p.style.background = color || '#8b7fd6';
       burst.appendChild(p);
     }
     card.appendChild(burst);
@@ -766,11 +1064,74 @@
     save(); renderHistory();
   }
 
+  // ===== JSON 导入导出（备份 / 恢复自己的池子与记录） =====
+  function exportJSON() {
+    const payload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      pools: state.pools,
+      currentPoolId: state.currentPoolId,
+      history: state.history,
+      historyCollapsed: state.historyCollapsed,
+      colorMode: state.colorMode
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'wandercard-packs-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function importJSON(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        const pools = Array.isArray(data.pools) ? data.pools : (Array.isArray(data) ? data : null);
+        if (!pools || !pools.length) throw new Error('bad format');
+        const incoming = normalizeState({
+          pools,
+          currentPoolId: data.currentPoolId || null,
+          history: Array.isArray(data.history) ? data.history : [],
+          historyCollapsed: !!data.historyCollapsed,
+          colorMode: data.colorMode,
+          lang: state.lang
+        });
+        if (!incoming.pools.find(p => p.id === incoming.currentPoolId)) {
+          incoming.currentPoolId = incoming.pools[0].id;
+        }
+        state = incoming;
+        save();
+        applyTheme();
+        renderPoolSelect(); renderEditor(); renderHistory(); applyHistoryCollapse(); applyI18n();
+      } catch (err) {
+        alert(t('importError'));
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function resetAll() {
+    localStorage.removeItem(STORAGE_KEY);
+    state = defaultState();
+    if (!state.currentPoolId) state.currentPoolId = state.pools[0].id;
+    renderPoolSelect(); renderEditor(); renderHistory(); applyHistoryCollapse(); applyI18n();
+  }
+
   // ===== 事件 =====
   document.getElementById('poolSelect').addEventListener('change', e => {
     state.currentPoolId = e.target.value;
     closeModal();
     save(); renderEditor();
+  });
+
+  document.getElementById('themeSelect').addEventListener('change', e => {
+    state.theme = e.target.value;
+    save(); applyTheme();
   });
 
   document.getElementById('langZh').addEventListener('click', () => setLang('zh'));
@@ -880,6 +1241,147 @@
   document.getElementById('modalCancel').addEventListener('click', closeModal);
   document.getElementById('modalSave').addEventListener('click', saveDraft);
 
+  // ===== 档位颜色设置 =====
+  function setTierColor(idx, hex) {
+    const tier = getPool().tiers[idx];
+    if (!tier) return;
+    state.colorMode = 'custom';
+    tier.color = hex;
+    save();
+  }
+
+  function syncTierRow(row, idx, color, hslOverride) {
+    row.querySelector('.rarity-preview').style.background = color;
+    const picker = row.querySelector('.picker-btn');
+    if (picker) picker.style.background = color;
+    const hexInput = row.querySelector('.hex-input');
+    if (hexInput) hexInput.value = color;
+    const hsl = hslOverride || hexToHsl(color);
+    const ph = row.querySelector('.p-h'), ps = row.querySelector('.p-s'), pl = row.querySelector('.p-l');
+    if (ph) ph.value = Math.round(hsl.h);
+    if (ps) ps.value = Math.round(hsl.s * 100);
+    if (pl) pl.value = Math.round(hsl.l * 100);
+    const sv = Math.round(hsl.s * 100), lv = Math.round(hsl.l * 100);
+    const field = row.querySelector('.pick-field');
+    if (field) {
+      field.style.background = `linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0)), linear-gradient(to right, rgba(255,255,255,1), rgba(255,255,255,0)), hsl(${Math.round(hsl.h)},100%,50%)`;
+      const fm = field.querySelector('.pick-field-marker');
+      const lMin = 20, lMax = 80;
+      fm.style.left = sv + '%';
+      fm.style.top = (100 - ((lv - lMin) / (lMax - lMin)) * 100) + '%';
+    }
+    const hue = row.querySelector('.pick-hue');
+    if (hue) hue.querySelector('.pick-hue-marker').style.left = (Math.min(359, hsl.h) / 359 * 100) + '%';
+    row.querySelectorAll('.swatch').forEach(s => s.classList.toggle('active', s.dataset.hex === color));
+  }
+
+  document.getElementById('colorBtn').addEventListener('click', () => {
+    renderRarityModal();
+    openModal('rarityMask');
+  });
+  document.getElementById('rarityClose').addEventListener('click', () => {
+    document.getElementById('rarityMask').classList.remove('open');
+    refreshBodyLock();
+  });
+  document.getElementById('rarityModeAuto').addEventListener('click', () => {
+    state.colorMode = 'auto';
+    save(); renderRarityModal();
+  });
+  document.getElementById('rarityModeCustom').addEventListener('click', () => {
+    state.colorMode = 'custom';
+    save(); renderRarityModal();
+  });
+  document.getElementById('rarityReset').addEventListener('click', () => {
+    state.colorMode = 'auto';
+    getPool().tiers.forEach(t => { t.color = ''; });
+    save(); renderRarityModal();
+  });
+
+  const rarityRowsEl = document.getElementById('rarityRows');
+  rarityRowsEl.addEventListener('click', e => {
+    const sw = e.target.closest('.swatch');
+    if (sw) {
+      const idx = Number(sw.dataset.idx);
+      setTierColor(idx, sw.dataset.hex);
+      renderRarityModal();
+      return;
+    }
+    const btn = e.target.closest('.picker-btn');
+    if (btn) {
+      const panel = btn.closest('.rarity-row').querySelector('.picker-panel');
+      if (panel) panel.hidden = !panel.hidden;
+    }
+  });
+
+  function applyPicker(row, idx, patch) {
+    const h = patch.h != null ? patch.h : Number(row.querySelector('.p-h').value);
+    const s = patch.s != null ? patch.s : Number(row.querySelector('.p-s').value);
+    const l = patch.l != null ? patch.l : Number(row.querySelector('.p-l').value);
+    const hex = hslToHex(h, s, l);
+    setTierColor(idx, hex);
+    syncTierRow(row, idx, hex, { h, s: s / 100, l: l / 100 });
+  }
+
+  rarityRowsEl.addEventListener('pointerdown', e => {
+    const field = e.target.closest('.pick-field');
+    if (field) {
+      const row = field.closest('.rarity-row');
+      const idx = Number(field.dataset.idx);
+      const lMin = 20, lMax = 80;
+      const read = ev => {
+        const rect = field.getBoundingClientRect();
+        const x = Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width));
+        const y = Math.min(1, Math.max(0, (ev.clientY - rect.top) / rect.height));
+        return { s: x * 100, l: lMin + (1 - y) * (lMax - lMin) };
+      };
+      applyPicker(row, idx, read(e));
+      const move = ev => applyPicker(row, idx, read(ev));
+      const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+      return;
+    }
+    const hue = e.target.closest('.pick-hue');
+    if (hue) {
+      const row = hue.closest('.rarity-row');
+      const idx = Number(hue.dataset.idx);
+      const read = ev => {
+        const rect = hue.getBoundingClientRect();
+        const x = Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width));
+        return { h: x * 359 };
+      };
+      applyPicker(row, idx, read(e));
+      const move = ev => applyPicker(row, idx, read(ev));
+      const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+    }
+  });
+  function handleColorControl(e) {
+    const row = e.target.closest('.rarity-row');
+    const idx = Number(e.target.dataset.idx);
+    if (!row || isNaN(idx)) return;
+    if (e.target.classList.contains('p-h') || e.target.classList.contains('p-s') || e.target.classList.contains('p-l')) {
+      const h = Number(row.querySelector('.p-h').value);
+      const s = Number(row.querySelector('.p-s').value);
+      const l = Number(row.querySelector('.p-l').value);
+      const hex = hslToHex(h, s, l);
+      setTierColor(idx, hex);
+      syncTierRow(row, idx, hex, { h, s: s / 100, l: l / 100 });
+    } else if (e.target.matches('.hex-input')) {
+      const tier = getPool().tiers[idx];
+      const norm = e.type === 'change' ? normalizeHexCommit(e.target.value) : normalizeHexLive(e.target.value);
+      if (norm) {
+        setTierColor(idx, norm);
+        syncTierRow(row, idx, norm);
+      } else if (e.type === 'change' && tier) {
+        syncTierRow(row, idx, resolveTierColor(tier, idx));
+      }
+    }
+  }
+  rarityRowsEl.addEventListener('input', handleColorControl);
+  rarityRowsEl.addEventListener('change', handleColorControl);
+
   document.getElementById('modalText').addEventListener('keydown', e => {
     if (e.key === 'Enter') saveDraft();
     else if (e.key === 'Escape') closeModal();
@@ -910,6 +1412,29 @@
   });
   document.getElementById('clearBtn').addEventListener('click', clearHistory);
 
+  // JSON 导出 / 导入
+  document.getElementById('exportBtn').addEventListener('click', exportJSON);
+  document.getElementById('importBtn').addEventListener('click', () => {
+    if (!confirm(t('importConfirm'))) return;
+    document.getElementById('jsonFile').click();
+  });
+  document.getElementById('jsonFile').addEventListener('change', e => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (file) importJSON(file);
+  });
+
+  // 启动缓存选择
+  document.getElementById('bootKeep').addEventListener('click', () => {
+    document.getElementById('bootMask').classList.remove('open');
+    refreshBodyLock();
+  });
+  document.getElementById('bootClear').addEventListener('click', () => {
+    resetAll();
+    document.getElementById('bootMask').classList.remove('open');
+    refreshBodyLock();
+  });
+
   // ===== 工具 =====
   function escapeHtml(str) {
     return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -917,10 +1442,15 @@
 
   // 初始化
   applyI18n();
+  applyTheme();
   renderPoolSelect();
+  renderThemeSelect();
   renderEditor();
   renderHistory();
   applyHistoryCollapse();
+  if (hadSavedCache) {
+    openModal('bootMask');
+  }
 </script>
 </body>
 </html>
