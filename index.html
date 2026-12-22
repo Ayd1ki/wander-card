@@ -33,8 +33,14 @@
   header h1 { font-size: 26px; letter-spacing: 3px; }
   header p { margin-top: 8px; color: var(--dim); font-size: 13px; }
 
+  /* ===== 语言选择：固定左上角 ===== */
   .lang-bar {
-    display: flex; justify-content: center; gap: 8px; margin-bottom: 20px;
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    z-index: 50;
+    display: flex;
+    gap: 8px;
   }
   .lang-bar button {
     background: var(--panel-2); border: 1px solid var(--border); color: var(--dim);
@@ -61,12 +67,138 @@
   select { min-width: 140px; }
   input:focus { outline: none; border-color: var(--sr); }
 
+  /* ===== 抽卡区 ===== */
+  .stage {
+    position: relative;
+    display: flex; justify-content: center;
+    min-height: 280px; margin-bottom: 28px;
+  }
+  .card {
+    position: relative;
+    overflow: hidden;
+    width: 260px; height: 280px;
+    border-radius: 20px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 24px; text-align: center;
+    transition: border-color .3s, box-shadow .3s;
+  }
+  .card.r { border-color: var(--r); }
+  .card.sr { border-color: var(--sr); }
+  .card.ssr { border-color: var(--ssr); box-shadow: 0 0 30px rgba(232,184,92,.25); }
+  .card .avatar { font-size: 60px; margin-bottom: 18px; }
+  .card .card-img {
+    width: 140px; height: 140px; object-fit: cover;
+    border-radius: 16px; margin-bottom: 10px;
+    border: 1px solid var(--border);
+  }
+  .card .card-text { font-size: 14px; color: var(--dim); margin-bottom: 14px; }
+  .card .rarity { font-size: 14px; letter-spacing: 2px; padding: 6px 16px; border-radius: 999px; }
+  .r .rarity { background: rgba(127,168,214,.15); color: var(--r); }
+  .sr .rarity { background: rgba(181,143,224,.15); color: var(--sr); }
+  .ssr .rarity { background: rgba(232,184,92,.18); color: var(--ssr); }
+  .card .placeholder { color: var(--dim); font-size: 14px; }
+
+  /* ===== 抽卡揭晓特效 ===== */
+  @keyframes cardReveal {
+    0%   { transform: scale(.55) rotate(-6deg); opacity: 0; }
+    60%  { transform: scale(1.06) rotate(2deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0); opacity: 1; }
+  }
+  .card.reveal { animation: cardReveal .38s cubic-bezier(.22,1.4,.36,1); }
+
+  @keyframes avatarPop {
+    0%   { transform: scale(0); }
+    70%  { transform: scale(1.25); }
+    100% { transform: scale(1); }
+  }
+  .card.reveal .avatar,
+  .card.reveal .card-img {
+    animation: avatarPop .38s .08s cubic-bezier(.22,1.4,.36,1) both;
+  }
+
+  @keyframes rarityIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .card.reveal .rarity { animation: rarityIn .3s .18s ease both; }
+
+  /* 光泽扫过 */
+  .card::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.14) 50%, transparent 70%);
+    transform: translateX(-120%);
+    pointer-events: none;
+  }
+  .card.reveal::after { animation: shine .5s .1s ease; }
+  @keyframes shine { to { transform: translateX(120%); } }
+
+  /* SSR 光晕脉动 */
+  @keyframes glowPulse {
+    0%   { box-shadow: 0 0 0 rgba(232,184,92,0); }
+    50%  { box-shadow: 0 0 36px rgba(232,184,92,.5); }
+    100% { box-shadow: 0 0 30px rgba(232,184,92,.25); }
+  }
+  .card.ssr.reveal { animation: cardReveal .38s cubic-bezier(.22,1.4,.36,1), glowPulse .6s .2s ease; }
+
+  /* 粒子迸发 */
+  .burst { position: absolute; inset: 0; pointer-events: none; }
+  .burst span {
+    position: absolute; left: 50%; top: 45%;
+    width: 6px; height: 6px; border-radius: 50%;
+    animation: burstFly .6s ease-out forwards;
+  }
+  @keyframes burstFly {
+    to {
+      transform: rotate(var(--angle)) translateX(var(--dist)) scale(.3);
+      opacity: 0;
+    }
+  }
+
+  .actions { display: flex; justify-content: center; gap: 12px; margin-bottom: 32px; }
+  button {
+    font-family: inherit; font-size: 15px;
+    padding: 12px 28px; border-radius: 12px; border: none; cursor: pointer;
+    transition: all .2s;
+  }
+  .btn-draw {
+    background: linear-gradient(135deg, #8b7fd6, #6c5fb8);
+    color: #fff; box-shadow: 0 8px 20px rgba(139,127,214,.3);
+  }
+  .btn-draw:hover { transform: translateY(-2px); }
+  .btn-draw:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+  .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--dim); }
+  .btn-ghost:hover { color: var(--text); }
+
+  /* ===== 抽卡记录（可收起） ===== */
+  .history h3.history-toggle {
+    font-size: 14px; color: var(--dim); font-weight: 500;
+    margin-bottom: 14px; cursor: pointer; user-select: none;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .history-toggle .toggle-arrow { transition: transform .2s; font-size: 12px; }
+  .history.collapsed .toggle-arrow { transform: rotate(-90deg); }
+  .history.collapsed .history-list { display: none; }
+  .history-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .history-item {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 16px; font-size: 14px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .history-main { display: inline-flex; align-items: center; gap: 8px; }
+  .history-thumb { width: 22px; height: 22px; border-radius: 6px; object-fit: cover; }
+  .history-item .meta { color: var(--dim); font-size: 12px; }
+  .empty { color: var(--dim); font-size: 13px; text-align: center; padding: 20px 0; }
+
+  /* ===== 编辑区（下方） ===== */
   .editor {
     background: var(--panel);
     border: 1px solid var(--border);
     border-radius: 16px;
     padding: 18px;
-    margin-bottom: 28px;
   }
   .editor-title { font-size: 13px; color: var(--dim); margin-bottom: 14px; letter-spacing: 1px; }
   .tier {
@@ -94,31 +226,59 @@
     border-radius: 8px;
     cursor: pointer;
     font-size: 15px;
+    padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    line-height: 1;
+    flex: 0 0 auto;
   }
   .del-tier:hover { color: #e08a8a; border-color: #e08a8a; }
-  .items {
+
+  /* 物品卡片网格 */
+  .items-grid {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 10px;
     margin-top: 12px;
-    align-items: center;
   }
-  .item {
-    display: inline-flex;
+  .item-card {
+    display: flex;
+    flex-direction: column;
     align-items: center;
     gap: 6px;
     background: var(--panel);
     border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 6px 10px;
-    font-size: 15px;
+    border-radius: 14px;
+    padding: 10px;
+    width: 88px;
   }
-  .del-item {
-    background: transparent; border: none; color: var(--dim);
-    cursor: pointer; font-size: 13px; padding: 0 2px;
+  .item-card-media {
+    width: 56px; height: 56px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--panel-2); border: 1px solid var(--border);
+    font-size: 28px; overflow: hidden;
   }
-  .del-item:hover { color: #e08a8a; }
-  .item-input { width: 120px; padding: 6px 10px; font-size: 13px; }
+  .item-card-media img { width: 100%; height: 100%; object-fit: cover; }
+  .item-card-name {
+    font-size: 12px; max-width: 100%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .item-card-actions { display: flex; gap: 6px; }
+  .item-card-actions button {
+    background: transparent; border: 1px solid var(--border); color: var(--dim);
+    width: 28px; height: 28px; border-radius: 8px; cursor: pointer; font-size: 13px; padding: 0;
+  }
+  .item-card-actions button:hover { color: var(--text); border-color: var(--dim); }
+  .item-card-actions .del:hover { color: #e08a8a; border-color: #e08a8a; }
+  .add-item-btn {
+    width: 88px; min-height: 96px;
+    background: transparent;
+    border: 1px dashed var(--border);
+    color: var(--dim); border-radius: 14px;
+    cursor: pointer; font-size: 12px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  }
+  .add-item-btn:hover { color: var(--text); border-color: var(--dim); }
+
   .add-tier {
     width: 100%;
     background: transparent;
@@ -131,49 +291,29 @@
   }
   .add-tier:hover { color: var(--text); border-color: var(--dim); }
 
-  .stage { display: flex; justify-content: center; min-height: 280px; margin-bottom: 28px; }
-  .card {
-    width: 260px; height: 280px;
-    border-radius: 20px;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    display: flex; flex-direction: column;
-    align-items: center; justify-content: center;
-    padding: 24px; text-align: center;
+  /* ===== 物品编辑弹窗 ===== */
+  .modal-mask {
+    position: fixed; inset: 0; background: rgba(8,9,16,.65);
+    display: none; align-items: center; justify-content: center;
+    z-index: 100; padding: 20px;
   }
-  .card.r { border-color: var(--r); }
-  .card.sr { border-color: var(--sr); }
-  .card.ssr { border-color: var(--ssr); box-shadow: 0 0 30px rgba(232,184,92,.25); }
-  .card .avatar { font-size: 60px; margin-bottom: 18px; }
-  .card .rarity { font-size: 14px; letter-spacing: 2px; padding: 6px 16px; border-radius: 999px; }
-  .r .rarity { background: rgba(127,168,214,.15); color: var(--r); }
-  .sr .rarity { background: rgba(181,143,224,.15); color: var(--sr); }
-  .ssr .rarity { background: rgba(232,184,92,.18); color: var(--ssr); }
-  .card .placeholder { color: var(--dim); font-size: 14px; }
-
-  .actions { display: flex; justify-content: center; gap: 12px; margin-bottom: 32px; }
-  button {
-    font-family: inherit; font-size: 15px;
-    padding: 12px 28px; border-radius: 12px; border: none; cursor: pointer;
-    transition: all .2s;
+  .modal-mask.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 320px; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 18px; padding: 20px;
+    display: flex; flex-direction: column; gap: 14px;
   }
-  .btn-draw {
-    background: linear-gradient(135deg, #8b7fd6, #6c5fb8);
-    color: #fff; box-shadow: 0 8px 20px rgba(139,127,214,.3);
+  .modal-title { font-size: 15px; font-weight: 600; text-align: center; }
+  .modal-preview {
+    width: 96px; height: 96px; border-radius: 14px; margin: 0 auto;
+    background: var(--panel-2); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center; font-size: 44px; overflow: hidden;
   }
-  .btn-draw:hover { transform: translateY(-2px); }
-  .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--dim); }
-  .btn-ghost:hover { color: var(--text); }
-
-  .history h3 { font-size: 14px; color: var(--dim); font-weight: 500; margin-bottom: 14px; }
-  .history-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
-  .history-item {
-    background: var(--panel); border: 1px solid var(--border);
-    border-radius: 12px; padding: 12px 16px; font-size: 14px;
-    display: flex; justify-content: space-between; align-items: center;
-  }
-  .history-item .meta { color: var(--dim); font-size: 12px; }
-  .empty { color: var(--dim); font-size: 13px; text-align: center; padding: 20px 0; }
+  .modal-preview img { width: 100%; height: 100%; object-fit: cover; }
+  .modal input.item-modal-text { width: 100%; }
+  .modal-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+  .modal-actions .btn-draw { padding: 10px 22px; font-size: 14px; }
 </style>
 </head>
 <body>
@@ -183,43 +323,72 @@
     <p id="subtitle"></p>
   </header>
 
+  <!-- 语言选择：左上角 -->
   <div class="lang-bar">
     <button id="langZh">中文</button>
     <button id="langEn">EN</button>
   </div>
 
-  <div class="pool-bar">
-    <select id="poolSelect"></select>
-    <button class="btn-ghost" id="addPoolBtn"></button>
-    <button class="btn-ghost" id="delPoolBtn"></button>
-  </div>
+  <!-- ===== 抽卡区（上，进入页面即可见） ===== -->
+  <section class="draw-area">
+    <div class="pool-bar">
+      <select id="poolSelect"></select>
+      <button class="btn-ghost" id="addPoolBtn"></button>
+      <button class="btn-ghost" id="delPoolBtn"></button>
+    </div>
 
-  <div class="editor" id="editor">
+    <div class="stage">
+      <div class="card" id="card">
+        <div class="placeholder" id="placeholder"></div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn-draw" id="drawBtn"></button>
+      <button class="btn-ghost" id="clearBtn"></button>
+    </div>
+
+    <div class="history" id="historyBox">
+      <h3 class="history-toggle" id="historyTitle">
+        <span id="historyTitleText"></span>
+        <span class="toggle-arrow">▾</span>
+      </h3>
+      <ul class="history-list" id="historyList"></ul>
+    </div>
+  </section>
+
+  <!-- ===== 编辑区（下） ===== -->
+  <section class="editor" id="editor">
     <div class="editor-title" id="editorTitle"></div>
     <div id="tierList"></div>
     <button class="add-tier" id="addTierBtn"></button>
-  </div>
+  </section>
 
-  <div class="stage">
-    <div class="card" id="card">
-      <div class="placeholder" id="placeholder"></div>
+  <!-- 物品编辑弹窗 -->
+  <div class="modal-mask" id="modalMask">
+    <div class="modal">
+      <div class="modal-title" id="modalTitle"></div>
+      <div class="modal-preview" id="modalPreview"></div>
+      <input class="item-modal-text" id="modalText" autocomplete="off">
+      <div class="modal-row">
+        <button class="btn-ghost" id="modalPickImg">🖼 <span id="pickImgLabel"></span></button>
+        <button class="btn-ghost" id="modalDelImg" hidden></button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="modalCancel"></button>
+        <button class="btn-draw" id="modalSave"></button>
+      </div>
     </div>
   </div>
 
-  <div class="actions">
-    <button class="btn-draw" id="drawBtn"></button>
-    <button class="btn-ghost" id="clearBtn"></button>
-  </div>
-
-  <div class="history">
-    <h3 id="historyTitle"></h3>
-    <ul class="history-list" id="historyList"></ul>
-  </div>
+  <input type="file" id="itemFile" accept="image/*" hidden>
 </div>
 
 <script>
   const COLORS = ['r', 'sr', 'ssr'];
   const STORAGE_KEY = 'gacha_sim_v2';
+  const DRAW_COOLDOWN = 100; // 每 0.1 秒最多抽一次
+  const THUMB_SIZE = 160;    // 配图缩略图最长边
 
   // ===== 多语言 =====
   const I18N = {
@@ -230,11 +399,17 @@
       addTier: '+ 添加档位',
       tierLabelPh: '档位名', itemPh: '添加图标/文字',
       weightLabel: '权重', delTierTitle: '删除档位',
+      delTierConfirm: name => `删除档位「${name}」？`,
+      delItemConfirm: name => `删除物品「${name}」？`,
+      clearHistoryConfirm: '确定要清空全部抽卡记录吗？',
       draw: '抽一次', clear: '清空记录', historyTitle: '抽卡记录',
       empty: '还没有记录。', placeholder: '点击下方按钮开始抽卡',
       keepPool: '至少保留一个池子', keepTier: '至少保留一个档位',
       poolNamePrompt: '新池子名称：', poolNameDefault: '新池子',
       delPoolConfirm: name => `删除池子「${name}」？`,
+      addItem: '添加物品', editItem: '编辑物品', newItem: '新物品',
+      pickImage: '选择配图', removeImage: '移除配图', save: '保存', cancel: '取消',
+      textPh: '图标 / 文字',
       defaultTierNames: ['档位一', '档位二', '档位三'],
       locale: 'zh-CN'
     },
@@ -245,11 +420,17 @@
       addTier: '+ Add tier',
       tierLabelPh: 'Tier name', itemPh: 'Add icon/text',
       weightLabel: 'Weight', delTierTitle: 'Delete tier',
+      delTierConfirm: name => `Delete tier "${name}"?`,
+      delItemConfirm: name => `Delete item "${name}"?`,
+      clearHistoryConfirm: 'Clear all history records?',
       draw: 'Draw', clear: 'Clear history', historyTitle: 'History',
       empty: 'No records yet.', placeholder: 'Press the button to draw',
       keepPool: 'Keep at least one pool', keepTier: 'Keep at least one tier',
       poolNamePrompt: 'New pool name:', poolNameDefault: 'New pool',
       delPoolConfirm: name => `Delete pool "${name}"?`,
+      addItem: 'Add item', editItem: 'Edit item', newItem: 'New item',
+      pickImage: 'Pick image', removeImage: 'Remove image', save: 'Save', cancel: 'Cancel',
+      textPh: 'Icon / text',
       defaultTierNames: ['Tier 1', 'Tier 2', 'Tier 3'],
       locale: 'en-US'
     }
@@ -257,14 +438,15 @@
 
   const defaultState = () => ({
     lang: 'zh',
+    historyCollapsed: false,
     pools: [
       {
         id: 'pool_' + Date.now(),
         name: '默认池',
         tiers: [
-          { label: '垃圾',   weight: 60, items: ['🪨', '🍂', '🥾', '🧃', '🪴'] },
-          { label: '还行',   weight: 30, items: ['💧', '🔥', '❄️', '⚡'] },
-          { label: '优秀的', weight: 10, items: ['✨', '🌌'] }
+          { label: '垃圾',   weight: 60, items: [{ text: '🪨', image: '' }, { text: '🍂', image: '' }, { text: '🥾', image: '' }, { text: '🧃', image: '' }, { text: '🪴', image: '' }] },
+          { label: '还行',   weight: 30, items: [{ text: '💧', image: '' }, { text: '🔥', image: '' }, { text: '❄️', image: '' }, { text: '⚡', image: '' }] },
+          { label: '优秀的', weight: 10, items: [{ text: '✨', image: '' }, { text: '🌌', image: '' }] }
         ]
       }
     ],
@@ -282,14 +464,37 @@
     return typeof v === 'function' ? v : v;
   }
 
+  // 兼容旧数据：字符串物品 → { text, image }；旧历史条目同样转换
+  function normalizeState(s) {
+    (s.pools || []).forEach(p => (p.tiers || []).forEach(tier => {
+      tier.items = (tier.items || []).map(it => {
+        if (typeof it === 'string') return { text: it, image: '' };
+        return { text: String(it.text ?? ''), image: it.image || '' };
+      });
+    }));
+    s.history = (s.history || []).map(h => {
+      if (h && typeof h === 'object') {
+        return { ...h, text: h.text ?? h.item ?? '', image: h.image || '' };
+      }
+      return { text: String(h), image: '' };
+    });
+    return s;
+  }
+
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      if (s && Array.isArray(s.pools) && s.pools.length) return s;
+      if (s && Array.isArray(s.pools) && s.pools.length) return normalizeState(s);
     } catch (e) {}
     return defaultState();
   }
-  function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      alert(state.lang === 'en' ? 'Storage quota full; image may be too large.' : '本地存储空间不足，配图可能过大。');
+    }
+  }
 
   function getPool() { return state.pools.find(p => p.id === state.currentPoolId); }
   function totalWeight(tiers) { return tiers.reduce((s, t) => s + clampWeight(t.weight), 0); }
@@ -309,8 +514,13 @@
     document.getElementById('addTierBtn').textContent = t('addTier');
     document.getElementById('drawBtn').textContent = t('draw');
     document.getElementById('clearBtn').textContent = t('clear');
-    document.getElementById('historyTitle').textContent = t('historyTitle');
+    document.getElementById('historyTitleText').textContent = t('historyTitle');
     document.getElementById('placeholder').textContent = t('placeholder');
+    document.getElementById('modalCancel').textContent = t('cancel');
+    document.getElementById('modalSave').textContent = t('save');
+    document.getElementById('pickImgLabel').textContent = t('pickImage');
+    document.getElementById('modalDelImg').textContent = t('removeImage');
+    document.getElementById('modalText').placeholder = t('textPh');
     document.getElementById('langZh').classList.toggle('active', state.lang === 'zh');
     document.getElementById('langEn').classList.toggle('active', state.lang === 'en');
     document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
@@ -322,6 +532,7 @@
     applyI18n();
     renderEditor();
     renderHistory();
+    if (editDraft) renderModal();
   }
 
   // ===== 渲染：池子选择 =====
@@ -336,7 +547,7 @@
     sel.value = state.currentPoolId;
   }
 
-  // ===== 渲染：编辑器 =====
+  // ===== 渲染：编辑器（物品卡片网格） =====
   function renderEditor() {
     const pool = getPool();
     const list = document.getElementById('tierList');
@@ -356,11 +567,20 @@
           <span class="prob">${prob}%</span>
           <button class="del-tier" title="${escapeHtml(t('delTierTitle'))}">×</button>
         </div>
-        <div class="items">
+        <div class="items-grid">
           ${tier.items.map((it, j) => `
-            <span class="item">${escapeHtml(it)}<button class="del-item" data-tier="${i}" data-item="${j}">×</button></span>
+            <div class="item-card" data-tier="${i}" data-item="${j}">
+              <div class="item-card-media">
+                ${it.image ? `<img src="${escapeHtml(it.image)}" alt="">` : `<span>${escapeHtml(it.text)}</span>`}
+              </div>
+              <div class="item-card-name">${escapeHtml(it.text)}</div>
+              <div class="item-card-actions">
+                <button class="edit" data-tier="${i}" data-item="${j}" title="${escapeHtml(t('editItem'))}">✏️</button>
+                <button class="del" data-tier="${i}" data-item="${j}" title="×">×</button>
+              </div>
+            </div>
           `).join('')}
-          <input class="item-input" data-tier="${i}" placeholder="${escapeHtml(t('itemPh'))}">
+          <button class="add-item-btn" data-tier="${i}">＋<span>${escapeHtml(t('addItem'))}</span></button>
         </div>
       `;
       list.appendChild(row);
@@ -377,8 +597,87 @@
     });
   }
 
-  // ===== 抽卡 =====
+  // ===== 物品编辑弹窗（草稿隔离，避免失焦/选图竞态） =====
+  let editDraft = null; // { tier, item, text, image }
+
+  function openEditModal(tier, item) {
+    const it = getPool().tiers[tier].items[item];
+    editDraft = { tier, item, text: it.text, image: it.image };
+    renderModal();
+    document.getElementById('modalMask').classList.add('open');
+    setTimeout(() => document.getElementById('modalText').focus(), 50);
+  }
+
+  function openAddModal(tier) {
+    editDraft = { tier, item: null, text: '', image: '' };
+    renderModal();
+    document.getElementById('modalMask').classList.add('open');
+    setTimeout(() => document.getElementById('modalText').focus(), 50);
+  }
+
+  function closeModal() {
+    editDraft = null;
+    document.getElementById('modalMask').classList.remove('open');
+  }
+
+  function renderModal() {
+    if (!editDraft) return;
+    const d = editDraft;
+    document.getElementById('modalTitle').textContent = d.item == null ? t('newItem') : t('editItem');
+    const preview = document.getElementById('modalPreview');
+    preview.innerHTML = d.image
+      ? `<img src="${escapeHtml(d.image)}" alt="">`
+      : `<span>${escapeHtml(d.text || '·')}</span>`;
+    document.getElementById('modalText').value = d.text;
+    document.getElementById('modalDelImg').hidden = !d.image;
+  }
+
+  function saveDraft() {
+    if (!editDraft) return;
+    const tierObj = getPool().tiers[editDraft.tier];
+    const text = document.getElementById('modalText').value.trim();
+    const image = editDraft.image || '';
+    if (editDraft.item == null) {
+      if (text || image) tierObj.items.push({ text, image });
+    } else {
+      const it = tierObj.items[editDraft.item];
+      if (!text && !image) tierObj.items.splice(editDraft.item, 1);
+      else { it.text = text; it.image = image; }
+    }
+    closeModal();
+    save();
+    renderEditor();
+  }
+
+  // 图片压缩为小缩略图 dataURL，避免本地存储溢出
+  function fileToThumb(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, THUMB_SIZE / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/png'));
+        };
+        img.onerror = reject;
+        img.src = reader.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // ===== 抽卡（含 100ms 冷却） =====
+  let lastDrawAt = 0;
   function draw() {
+    const now = Date.now();
+    if (now - lastDrawAt < DRAW_COOLDOWN) return;
+    lastDrawAt = now;
+
     const pool = getPool();
     const tiers = pool.tiers;
     if (!tiers.length) return;
@@ -386,24 +685,54 @@
     let r = Math.random() * total;
     let tier = tiers[0];
     for (const t of tiers) { r -= clampWeight(t.weight); if (r < 0) { tier = t; break; } }
-    const items = tier.items.length ? tier.items : ['·'];
+    const items = tier.items.length ? tier.items : [{ text: '·', image: '' }];
     const item = items[Math.floor(Math.random() * items.length)];
 
     const idx = tiers.indexOf(tier);
-    renderCard(tier, item, COLORS[idx % COLORS.length]);
+    const color = COLORS[idx % COLORS.length];
+    renderCard(tier, item, color);
+    spawnBurst(document.getElementById('card'), color);
     addHistory(pool.name, tier.label, item);
   }
 
   function renderCard(tier, item, color) {
     const card = document.getElementById('card');
-    card.className = 'card ' + color;
-    card.innerHTML = `
-      <div class="avatar">${escapeHtml(item)}</div>
-      <div class="rarity">${escapeHtml(tier.label)}</div>
-    `;
+    card.className = 'card ' + color + ' reveal';
+    // 有配图就显示图片；无配图保持默认背景色 + 文字/emoji
+    let media;
+    if (item.image) {
+      const name = item.text ? `<div class="card-text">${escapeHtml(item.text)}</div>` : '';
+      media = `<img class="card-img" src="${escapeHtml(item.image)}" alt="${escapeHtml(item.text)}">${name}`;
+    } else {
+      media = `<div class="avatar">${escapeHtml(item.text)}</div>`;
+    }
+    card.innerHTML = `${media}<div class="rarity">${escapeHtml(tier.label)}</div>`;
+  }
+
+  // ===== 抽卡粒子迸发特效 =====
+  function spawnBurst(card, color) {
+    const palette = { r: '#7fa8d6', sr: '#b58fe0', ssr: '#e8b85c' };
+    const burst = document.createElement('div');
+    burst.className = 'burst';
+    const count = 12;
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement('span');
+      const angle = (360 / count) * i + Math.random() * 20 - 10;
+      const dist = 70 + Math.random() * 40;
+      p.style.setProperty('--angle', angle + 'deg');
+      p.style.setProperty('--dist', dist + 'px');
+      p.style.background = palette[color] || '#8b7fd6';
+      burst.appendChild(p);
+    }
+    card.appendChild(burst);
+    setTimeout(() => burst.remove(), 700);
   }
 
   // ===== 历史 =====
+  function applyHistoryCollapse() {
+    document.getElementById('historyBox').classList.toggle('collapsed', !!state.historyCollapsed);
+  }
+
   function renderHistory() {
     const ul = document.getElementById('historyList');
     ul.innerHTML = '';
@@ -414,30 +743,44 @@
     state.history.forEach(h => {
       const li = document.createElement('li');
       li.className = 'history-item';
+      const thumb = h.image ? `<img class="history-thumb" src="${escapeHtml(h.image)}" alt="">` : '';
       li.innerHTML = `
-        <span>${escapeHtml(h.item)}</span>
+        <span class="history-main">${thumb}<span>${escapeHtml(h.text)}</span></span>
         <span class="meta">${escapeHtml(h.tierLabel)} · ${escapeHtml(h.poolName)} · ${h.time}</span>
       `;
       ul.appendChild(li);
     });
   }
+
   function addHistory(poolName, tierLabel, item) {
     const now = new Date();
     const time = now.toLocaleString(I18N[state.lang].locale, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-    state.history.unshift({ poolName, tierLabel, item, time });
+    state.history.unshift({ poolName, tierLabel, text: item.text, image: item.image || '', time });
     state.history = state.history.slice(0, 30);
     save(); renderHistory();
   }
-  function clearHistory() { state.history = []; save(); renderHistory(); }
+  function clearHistory() {
+    if (!state.history.length) return;
+    if (!confirm(t('clearHistoryConfirm'))) return;
+    state.history = [];
+    save(); renderHistory();
+  }
 
   // ===== 事件 =====
   document.getElementById('poolSelect').addEventListener('change', e => {
     state.currentPoolId = e.target.value;
+    closeModal();
     save(); renderEditor();
   });
 
   document.getElementById('langZh').addEventListener('click', () => setLang('zh'));
   document.getElementById('langEn').addEventListener('click', () => setLang('en'));
+
+  // 记录收起/展开
+  document.getElementById('historyTitle').addEventListener('click', () => {
+    state.historyCollapsed = !state.historyCollapsed;
+    save(); applyHistoryCollapse();
+  });
 
   document.getElementById('addPoolBtn').addEventListener('click', () => {
     const name = prompt(t('poolNamePrompt'), t('poolNameDefault'));
@@ -447,9 +790,9 @@
       id: 'pool_' + Date.now(),
       name: name.trim(),
       tiers: [
-        { label: names[0], weight: 50, items: ['🪨'] },
-        { label: names[1], weight: 30, items: ['✨'] },
-        { label: names[2], weight: 20, items: ['🌌'] }
+        { label: names[0], weight: 50, items: [{ text: '🪨', image: '' }] },
+        { label: names[1], weight: 30, items: [{ text: '✨', image: '' }] },
+        { label: names[2], weight: 20, items: [{ text: '🌌', image: '' }] }
       ]
     };
     state.pools.push(pool);
@@ -467,11 +810,11 @@
   });
 
   document.getElementById('addTierBtn').addEventListener('click', () => {
-    getPool().tiers.push({ label: state.lang === 'en' ? 'New tier' : '新档位', weight: 10, items: ['·'] });
+    getPool().tiers.push({ label: state.lang === 'en' ? 'New tier' : '新档位', weight: 10, items: [{ text: '·', image: '' }] });
     save(); renderEditor();
   });
 
-  // 编辑器事件委托
+  // 编辑器：input 委托（档位名、权重）
   document.getElementById('editor').addEventListener('input', e => {
     const row = e.target.closest('.tier');
     if (!row) return;
@@ -486,37 +829,85 @@
     save();
   });
 
+  // 编辑器：click 委托（删除档位 / 物品卡片操作）
   document.getElementById('editor').addEventListener('click', e => {
     const row = e.target.closest('.tier');
-    if (!row) return;
-    const i = Number(row.dataset.tierIndex);
     const pool = getPool();
 
     if (e.target.classList.contains('del-tier')) {
+      if (!row) return;
+      const i = Number(row.dataset.tierIndex);
       if (pool.tiers.length <= 1) { alert(t('keepTier')); return; }
+      if (!confirm(t('delTierConfirm')(pool.tiers[i].label))) return;
       pool.tiers.splice(i, 1);
+      closeModal();
       save(); renderEditor();
       return;
     }
-    if (e.target.classList.contains('del-item')) {
+
+    if (e.target.classList.contains('del')) {
+      const i = Number(e.target.dataset.tier);
       const j = Number(e.target.dataset.item);
+      const it = pool.tiers[i].items[j];
+      if (!confirm(t('delItemConfirm')(it.text))) return;
       pool.tiers[i].items.splice(j, 1);
       save(); renderEditor();
       return;
     }
+
+    if (e.target.classList.contains('edit')) {
+      openEditModal(Number(e.target.dataset.tier), Number(e.target.dataset.item));
+      return;
+    }
+
+    if (e.target.classList.contains('add-item-btn')) {
+      openAddModal(Number(e.target.dataset.tier));
+      return;
+    }
   });
 
-  document.getElementById('editor').addEventListener('keydown', e => {
-    if (!e.target.classList.contains('item-input')) return;
-    if (e.key !== 'Enter') return;
-    const i = Number(e.target.dataset.tier);
-    const val = e.target.value.trim();
-    if (!val) return;
-    getPool().tiers[i].items.push(val);
-    save(); renderEditor();
+  // 弹窗按钮
+  document.getElementById('modalPickImg').addEventListener('click', () => {
+    document.getElementById('itemFile').click();
+  });
+  document.getElementById('modalDelImg').addEventListener('click', () => {
+    if (editDraft) {
+      editDraft.text = document.getElementById('modalText').value;
+      editDraft.image = '';
+      renderModal();
+    }
+  });
+  document.getElementById('modalCancel').addEventListener('click', closeModal);
+  document.getElementById('modalSave').addEventListener('click', saveDraft);
+
+  document.getElementById('modalText').addEventListener('keydown', e => {
+    if (e.key === 'Enter') saveDraft();
+    else if (e.key === 'Escape') closeModal();
   });
 
-  document.getElementById('drawBtn').addEventListener('click', draw);
+  // 配图选择：写入草稿，不直接落库，保存时才提交
+  document.getElementById('itemFile').addEventListener('change', async e => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file || !editDraft) return;
+    try {
+      const dataUrl = await fileToThumb(file);
+      editDraft.text = document.getElementById('modalText').value;
+      editDraft.image = dataUrl;
+      renderModal();
+    } catch (err) {
+      alert(state.lang === 'en' ? 'Failed to read image.' : '图片读取失败。');
+    }
+  });
+
+  // 抽卡按钮：冷却期间禁用，100ms 后恢复
+  const drawBtn = document.getElementById('drawBtn');
+  drawBtn.addEventListener('click', () => {
+    draw();
+    if (drawBtn.disabled) return;
+    drawBtn.disabled = true;
+    setTimeout(() => { drawBtn.disabled = false; }, DRAW_COOLDOWN);
+  });
   document.getElementById('clearBtn').addEventListener('click', clearHistory);
 
   // ===== 工具 =====
@@ -529,6 +920,7 @@
   renderPoolSelect();
   renderEditor();
   renderHistory();
+  applyHistoryCollapse();
 </script>
 </body>
 </html>
