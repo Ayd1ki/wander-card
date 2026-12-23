@@ -159,7 +159,41 @@
     }
   }
 
-  .actions { display: flex; justify-content: center; gap: 12px; margin-bottom: 32px; }
+  /* ===== 十连网格 ===== */
+  .grid-stage { display: none; width: 100%; }
+  .grid-stage.open {
+    display: grid; gap: 10px;
+    grid-template-columns: repeat(5, 1fr);
+  }
+  @media (max-width: 520px) {
+    .grid-stage.open { grid-template-columns: repeat(2, 1fr); }
+  }
+  .grid-card {
+    position: relative; overflow: hidden;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    aspect-ratio: 3 / 4;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 8px; padding: 10px; text-align: center;
+    opacity: 0;
+  }
+  .grid-card.reveal { animation: cardReveal .35s cubic-bezier(.22,1.4,.36,1) forwards; }
+  .gc-avatar { font-size: 32px; line-height: 1; }
+  .gc-img {
+    width: 56px; height: 56px; object-fit: cover;
+    border-radius: 10px; border: 1px solid var(--border);
+  }
+  .gc-rarity {
+    font-size: 11px; letter-spacing: 1px;
+    padding: 3px 10px; border-radius: 999px; max-width: 100%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .gc-name { font-size: 11px; color: var(--dim); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .btn-ten { opacity: .92; }
+
+  .actions { display: flex; justify-content: center; gap: 12px; margin-bottom: 32px; flex-wrap: wrap; }
   button {
     font-family: inherit; font-size: 15px;
     padding: 12px 28px; border-radius: 12px; border: none; cursor: pointer;
@@ -376,10 +410,12 @@
       <div class="card" id="card">
         <div class="placeholder" id="placeholder"></div>
       </div>
+      <div class="grid-stage" id="gridStage"></div>
     </div>
 
     <div class="actions">
       <button class="btn-draw" id="drawBtn"></button>
+      <button class="btn-draw btn-ten" id="drawTenBtn"></button>
       <button class="btn-ghost" id="clearBtn"></button>
     </div>
 
@@ -532,7 +568,7 @@
       exportJSON: '导出 JSON', importJSON: '导入 JSON',
       importConfirm: '导入将覆盖当前所有池子与记录，确定继续？',
       importError: '导入失败：文件格式不正确。',
-      draw: '抽一次', clear: '清空记录', historyTitle: '抽卡记录',
+      draw: '抽一次', drawTen: '十连抽', clear: '清空记录', historyTitle: '抽卡记录',
       empty: '还没有记录。', placeholder: '点击下方按钮开始抽卡',
       keepPool: '至少保留一个池子', keepTier: '至少保留一个档位',
       poolNamePrompt: '新池子名称：', poolNameDefault: '新池子',
@@ -562,7 +598,7 @@
       exportJSON: 'Export JSON', importJSON: 'Import JSON',
       importConfirm: 'Import will replace all current pools and history. Continue?',
       importError: 'Import failed: invalid file format.',
-      draw: 'Draw', clear: 'Clear history', historyTitle: 'History',
+      draw: 'Draw', drawTen: 'Draw ×10', clear: 'Clear history', historyTitle: 'History',
       empty: 'No records yet.', placeholder: 'Press the button to draw',
       keepPool: 'Keep at least one pool', keepTier: 'Keep at least one tier',
       poolNamePrompt: 'New pool name:', poolNameDefault: 'New pool',
@@ -666,6 +702,7 @@
     document.getElementById('editorTitle').textContent = t('editorTitle');
     document.getElementById('addTierBtn').textContent = t('addTier');
     document.getElementById('drawBtn').textContent = t('draw');
+    document.getElementById('drawTenBtn').textContent = t('drawTen');
     document.getElementById('clearBtn').textContent = t('clear');
     document.getElementById('historyTitleText').textContent = t('historyTitle');
     document.getElementById('placeholder').textContent = t('placeholder');
@@ -971,26 +1008,80 @@
 
   // ===== 抽卡（含 100ms 冷却） =====
   let lastDrawAt = 0;
-  function draw() {
-    const now = Date.now();
-    if (now - lastDrawAt < DRAW_COOLDOWN) return;
-    lastDrawAt = now;
-
-    const pool = getPool();
+  function rollOnce(pool) {
     const tiers = pool.tiers;
-    if (!tiers.length) return;
     const total = totalWeight(tiers);
     let r = Math.random() * total;
     let tier = tiers[0];
     for (const t of tiers) { r -= clampWeight(t.weight); if (r < 0) { tier = t; break; } }
     const items = tier.items.length ? tier.items : [{ text: '·', image: '' }];
     const item = items[Math.floor(Math.random() * items.length)];
-
     const idx = tiers.indexOf(tier);
     const color = resolveTierColor(tier, idx);
-    renderCard(tier, item, color);
-    spawnBurst(document.getElementById('card'), color);
-    addHistory(pool.name, tier.label, item);
+    return { tier, item, color };
+  }
+
+  function showSingle(result, poolName) {
+    document.getElementById('card').style.display = 'flex';
+    document.getElementById('gridStage').classList.remove('open');
+    renderCard(result.tier, result.item, result.color);
+    spawnBurst(document.getElementById('card'), result.color);
+    addHistory(poolName, result.tier.label, result.item);
+  }
+
+  function resetStage() {
+    document.getElementById('card').style.display = 'flex';
+    document.getElementById('gridStage').classList.remove('open');
+    document.getElementById('gridStage').innerHTML = '';
+    document.getElementById('card').innerHTML = `<div class="placeholder" id="placeholder">${escapeHtml(t('placeholder'))}</div>`;
+  }
+
+  function draw() {
+    const now = Date.now();
+    if (now - lastDrawAt < DRAW_COOLDOWN) return;
+    lastDrawAt = now;
+    const pool = getPool();
+    if (!pool.tiers.length) return;
+    showSingle(rollOnce(pool), pool.name);
+  }
+
+  function drawTen() {
+    const now = Date.now();
+    if (now - lastDrawAt < DRAW_COOLDOWN) return;
+    lastDrawAt = now;
+    const pool = getPool();
+    if (!pool.tiers.length) return;
+
+    const results = [];
+    for (let i = 0; i < 10; i++) results.push(rollOnce(pool));
+
+    // 切换到十连网格视图
+    document.getElementById('card').style.display = 'none';
+    const grid = document.getElementById('gridStage');
+    grid.classList.add('open');
+    grid.innerHTML = '';
+
+    results.forEach((r, i) => {
+      const card = document.createElement('div');
+      card.className = 'grid-card';
+      card.style.borderColor = r.color;
+      let media;
+      if (r.item.image) {
+        media = `<img class="gc-img" src="${escapeHtml(r.item.image)}" alt="${escapeHtml(r.item.text)}">`;
+      } else {
+        media = `<div class="gc-avatar">${escapeHtml(r.item.text)}</div>`;
+      }
+      const name = r.item.text && r.item.image ? `<div class="gc-name">${escapeHtml(r.item.text)}</div>` : '';
+      card.innerHTML = `${media}${name}
+        <div class="gc-rarity" style="color:${r.color};background:${r.color}26">${escapeHtml(r.tier.label)}</div>`;
+      grid.appendChild(card);
+      // 依次入场
+      setTimeout(() => card.classList.add('reveal'), i * 60);
+    });
+    // 倒序写入历史（unshift 后首条位于历史最前）
+    for (let i = results.length - 1; i >= 0; i--) {
+      addHistory(pool.name, results[i].tier.label, results[i].item);
+    }
   }
 
   function renderCard(tier, item, color) {
@@ -1126,7 +1217,7 @@
   document.getElementById('poolSelect').addEventListener('change', e => {
     state.currentPoolId = e.target.value;
     closeModal();
-    save(); renderEditor();
+    save(); renderEditor(); resetStage();
   });
 
   document.getElementById('themeSelect').addEventListener('change', e => {
@@ -1158,7 +1249,7 @@
     };
     state.pools.push(pool);
     state.currentPoolId = pool.id;
-    save(); renderPoolSelect(); renderEditor();
+    save(); renderPoolSelect(); renderEditor(); resetStage();
   });
 
   document.getElementById('delPoolBtn').addEventListener('click', () => {
@@ -1167,7 +1258,7 @@
     if (!confirm(t('delPoolConfirm')(pool.name))) return;
     state.pools = state.pools.filter(p => p.id !== state.currentPoolId);
     state.currentPoolId = state.pools[0].id;
-    save(); renderPoolSelect(); renderEditor();
+    save(); renderPoolSelect(); renderEditor(); resetStage();
   });
 
   document.getElementById('addTierBtn').addEventListener('click', () => {
@@ -1409,6 +1500,13 @@
     if (drawBtn.disabled) return;
     drawBtn.disabled = true;
     setTimeout(() => { drawBtn.disabled = false; }, DRAW_COOLDOWN);
+  });
+  const drawTenBtn = document.getElementById('drawTenBtn');
+  drawTenBtn.addEventListener('click', () => {
+    drawTen();
+    if (drawTenBtn.disabled) return;
+    drawTenBtn.disabled = true;
+    setTimeout(() => { drawTenBtn.disabled = false; }, DRAW_COOLDOWN);
   });
   document.getElementById('clearBtn').addEventListener('click', clearHistory);
 
