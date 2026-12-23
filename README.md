@@ -25,3 +25,11 @@ hhhhhh
 我现在只想先做一个抽卡模拟器，我也不知道它以后会发展成什么样
 (我需要加一段中文的readme吗）
 （这一句也要翻译吗hhhhhhh
+
+
+
+
+contact
+联系方式
+email：jerryyun2010@163.com
+qq：491516685
