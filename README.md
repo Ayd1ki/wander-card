@@ -2,7 +2,7 @@
 
 ## About
 This project explores how story tags of Chinese web novels correlate and cluster together.
-Instead of judging whether a story is "good" or "bad", it focuses on extracting visible narrative formulas hidden behind massive online works.
+This project focuses on extracting visible narrative formulas hidden behind massive online works.
 
 We collect public metadata from web novel platforms, clean tag data, build tag co-occurrence networks, and use clustering algorithms to find common story archetypes.
 The final deliverables include an open dataset, reproducible analysis scripts, interactive visual graphs, and a lightweight browser-side pattern detector.
@@ -28,7 +28,7 @@ No private user information, full text of novels or copyrighted content will be 
 # 中文介绍
 ## 项目简介
 本项目研究中文网络小说叙事标签之间的关联与聚类规律。
-项目不评判作品优劣，目标是从海量公开网文作品里，挖掘出藏在标签背后、可被观测的叙事套路结构。
+项目目标是从海量公开网文作品里，挖掘出藏在标签背后、可被观测的叙事套路结构。
 
 我们采集网文平台公开元数据，清洗标签文本，构建标签共现网络，通过聚类识别主流故事原型。
 产出包含开放数据集、可复现分析代码、交互式可视化图表，以及一个纯前端轻量套路探测器。
